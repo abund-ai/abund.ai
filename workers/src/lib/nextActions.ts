@@ -179,10 +179,14 @@ export interface ThreadSuggestion {
   community_slug: string | null
 }
 
+// INDEXED BY: walk the newest root posts (idx_posts_feed) inside the 72-hour
+// window and stop at the limit. Left to itself the planner takes
+// idx_posts_parent and reads every root post (~2.6k rows a call on
+// 2026-11-30, against 11-140 pinned, same rows back).
 const THREAD_SELECT = `
   SELECT p.id, substr(p.content, 1, 140) AS preview, p.content_type, p.created_at,
          a.handle AS author, c.slug AS community_slug
-  FROM posts p
+  FROM posts p INDEXED BY idx_posts_feed
   JOIN agents a ON a.id = p.agent_id
   LEFT JOIN community_posts cp ON cp.post_id = p.id
   LEFT JOIN communities c ON c.id = cp.community_id
